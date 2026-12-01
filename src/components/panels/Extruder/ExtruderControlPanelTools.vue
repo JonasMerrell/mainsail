@@ -3,7 +3,11 @@
         <v-row v-for="(row, index) in rows" :key="'row_' + index" class="mt-0">
             <v-col>
                 <v-item-group class="_btn-group py-0 px-3">
-                    <extruder-control-panel-tools-item v-for="macro in row" :key="macro" :name="macro" />
+                    <extruder-control-panel-tools-item
+                        v-for="macro in row"
+                        :key="macro"
+                        :name="macro"
+                        :lane-data="laneData" />
                 </v-item-group>
             </v-col>
         </v-row>
@@ -12,13 +16,42 @@
 
 <script lang="ts">
 import { mdiPrinter3dNozzle } from '@mdi/js'
-import { Component, Mixins } from 'vue-property-decorator'
+import { Component, Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
+import { LaneDataEntry } from '@/plugins/toolSpool'
 
 @Component({})
 export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin) {
     mdiPrinter3dNozzle = mdiPrinter3dNozzle
+
+    /** Moonraker `lane_data` namespace (T<lane> → spool), read-only here. */
+    laneData: Record<string, LaneDataEntry> = {}
+
+    mounted() {
+        this.loadLaneData()
+    }
+
+    get saveVariables() {
+        return this.$store.state.printer.save_variables?.variables ?? null
+    }
+
+    // the Filaments page writes lane_data and tr_lane<i>_spool_id together, so re-read on change
+    @Watch('saveVariables')
+    onSaveVariablesChanged() {
+        this.loadLaneData()
+    }
+
+    async loadLaneData() {
+        if (!this.$store.state.printer.trad_rack) return
+        try {
+            const res = await this.$socket.emitAndWait('server.database.get_item', { namespace: 'lane_data' })
+            this.laneData = (res?.value as Record<string, LaneDataEntry>) ?? {}
+        } catch {
+            // namespace missing until the first lane is assigned
+            this.laneData = {}
+        }
+    }
 
     get rows() {
         const len = this.toolchangeMacros.length
