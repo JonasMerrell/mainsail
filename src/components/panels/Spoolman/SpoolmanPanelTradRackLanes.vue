@@ -230,6 +230,11 @@ export default class SpoolmanPanelTradRackLanes extends Mixins(BaseMixin) {
         if (this.activeLane === null) return null
         const expected = this.laneMap[this.activeLane] ?? null
         if (expected === this.activeSpoolId) return null
+        if (this.activeSpoolId === null && expected !== null)
+            return this.$t('Panels.SpoolmanPanel.TrackingNone', {
+                lane: `T${this.activeLane}`,
+                expected: `#${expected}`,
+            }) as string
         return this.$t('Panels.SpoolmanPanel.TrackingMismatch', {
             lane: `T${this.activeLane}`,
             expected: expected !== null ? `#${expected}` : '-',

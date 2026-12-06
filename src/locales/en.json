@@ -980,6 +980,7 @@
             "Today": "Today",
             "TooLessFilament": "The current spool may not have enough filament for this print. ({spoolWeight}g of {fileWeight}g)",
             "TrackingMismatch": "Spoolman is counting {actual}, but {lane} holds {expected}.",
+            "TrackingNone": "Spoolman isn't counting any spool, but {lane} holds {expected}.",
             "Weight": "Weight",
             "Yesterday": "Yesterday"
         },
