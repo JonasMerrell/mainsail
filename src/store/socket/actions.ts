@@ -2,6 +2,7 @@ import Vue from 'vue'
 import { ActionTree } from 'vuex'
 import { SocketState } from '@/store/socket/types'
 import { RootState } from '@/store/types'
+import { bowdenEncoder } from '@/plugins/encoderRate'
 
 export const actions: ActionTree<SocketState, RootState> = {
     reset({ commit }) {
@@ -43,6 +44,7 @@ export const actions: ActionTree<SocketState, RootState> = {
     onMessage({ commit, dispatch }, payload) {
         switch (payload.method) {
             case 'notify_status_update':
+                bowdenEncoder.record(payload.params[0], payload.params[1])
                 dispatch('printer/getData', payload.params[0], { root: true })
                 break
 

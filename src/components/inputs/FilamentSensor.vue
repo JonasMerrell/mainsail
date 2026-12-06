@@ -6,6 +6,12 @@
                     <v-icon small class="mr-2">{{ mdiPrinter3dNozzleAlert }}</v-icon>
                     <span>{{ convertName(name) }}</span>
                     <v-spacer />
+                    <small
+                        v-if="showFlow"
+                        class="mr-3 text--secondary text-no-wrap"
+                        :title="$t('Panels.MiscellaneousPanel.RunoutSensor.FlowFromEncoder')">
+                        {{ flowText }}
+                    </small>
                     <small :class="'mr-3 ' + statusColor + '--text'">{{ statusText }}</small>
                     <v-icon @click="changeSensor">
                         {{ enabled ? mdiToggleSwitch : mdiToggleSwitchOffOutline }}
@@ -18,9 +24,12 @@
 
 <script lang="ts">
 import { convertName } from '@/plugins/helpers'
-import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { mdiPrinter3dNozzleAlert, mdiToggleSwitch, mdiToggleSwitchOffOutline } from '@mdi/js'
+import { bowdenEncoder, formatFlow } from '@/plugins/encoderRate'
+
+const FLOW_TICK_MS = 250
 
 @Component
 export default class FilamentSensor extends Mixins(BaseMixin) {
@@ -39,6 +48,58 @@ export default class FilamentSensor extends Mixins(BaseMixin) {
     @Prop({ type: Boolean, required: true }) declare readonly enabled: boolean
     @Prop({ type: Boolean, required: true }) declare readonly filament_detected: boolean
     @Prop({ type: Number }) declare readonly filament_diameter: number
+
+    flowRate: number | null = null
+    flowTimer: number | null = null
+
+    /**
+     * Trad Rack's bowden encoder is the SFS V2 motion encoder, so its cumulative distance gives the
+     * filament speed for the motion sensor row. Only shown when trad_rack exposes the counter.
+     */
+    get encoderDistance(): number | null {
+        const distance = this.$store.state.printer.trad_rack?.bowden_encoder_distance
+        return typeof distance === 'number' ? distance : null
+    }
+
+    get showFlow(): boolean {
+        return this.type === 'filament_motion_sensor' && this.encoderDistance !== null
+    }
+
+    get extruderFilamentDiameter(): number {
+        const settings = this.$store.state.printer.configfile?.settings ?? {}
+        const diameter = parseFloat(settings.extruder?.filament_diameter ?? '1.75')
+        return isNaN(diameter) || diameter <= 0 ? 1.75 : diameter
+    }
+
+    get flowText(): string {
+        return formatFlow(this.flowRate, this.extruderFilamentDiameter)
+    }
+
+    mounted() {
+        this.onShowFlowChanged(this.showFlow)
+    }
+
+    beforeDestroy() {
+        this.stopFlowTimer()
+    }
+
+    @Watch('showFlow')
+    onShowFlowChanged(show: boolean) {
+        if (!show) {
+            this.stopFlowTimer()
+            return
+        }
+        if (this.flowTimer !== null) return
+        this.flowTimer = window.setInterval(() => {
+            this.flowRate = bowdenEncoder.rate()
+        }, FLOW_TICK_MS)
+    }
+
+    stopFlowTimer() {
+        if (this.flowTimer !== null) window.clearInterval(this.flowTimer)
+        this.flowTimer = null
+        this.flowRate = null
+    }
 
     get statusColor() {
         if (!this.enabled) return 'gray'
