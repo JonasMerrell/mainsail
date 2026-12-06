@@ -777,7 +777,8 @@
             },
             "RunoutSensor": {
                 "Detected": "detected",
-                "Empty": "empty"
+                "Empty": "empty",
+                "FlowFromEncoder": "Filament speed and volumetric flow from the Trad Rack bowden encoder (averaged over 2.5 s)"
             }
         },
         "MmuPanel": {
