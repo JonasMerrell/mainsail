@@ -12,11 +12,9 @@ describe('EncoderRateWindow', () => {
     it('averages whole encoder edges into a steady rate', () => {
         const w = new EncoderRateWindow(2500)
         // 2.88 mm edges at ~10 mm/s, status updates every 250 ms
-        let d = 0
         for (let t = 0; t <= 10000; t += 250) {
             const edges = Math.floor((t / 1000) * (10 / 2.88))
-            d = edges * 2.88
-            w.push(t, d)
+            w.push(t, edges * 2.88)
         }
         expect(w.rate(10000)).toBeGreaterThan(8.5)
         expect(w.rate(10000)).toBeLessThan(11.5)
