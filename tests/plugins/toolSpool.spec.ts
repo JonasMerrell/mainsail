@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatGrams, laneForTool, laneSpoolId, spoolShortName } from '@/plugins/toolSpool'
+import {
+    formatGrams,
+    laneChangeGcode,
+    laneForTool,
+    laneSpoolId,
+    planLaneAssignment,
+    planLaneSwap,
+    spoolShortName,
+} from '@/plugins/toolSpool'
 
 describe('laneForTool', () => {
     it('uses the trad rack tool map', () => {
@@ -49,5 +57,65 @@ describe('formatGrams', () => {
         expect(formatGrams(1000)).toBe('1.0kg')
         expect(formatGrams(-3)).toBe('0g')
         expect(formatGrams(null)).toBeNull()
+    })
+})
+
+describe('planLaneAssignment', () => {
+    const map = { 0: 21, 1: 22, 4: null, 5: 25 }
+    it('assigns a spool to an empty lane', () => {
+        expect(planLaneAssignment(map, 4, 30)).toEqual([{ lane: 4, spoolId: 30 }])
+    })
+    it('swaps when the spool is already in another lane', () => {
+        expect(planLaneAssignment(map, 0, 25)).toEqual([
+            { lane: 0, spoolId: 25 },
+            { lane: 5, spoolId: 21 },
+        ])
+    })
+    it('moves a spool into an empty lane, emptying the old one', () => {
+        expect(planLaneAssignment(map, 4, 22)).toEqual([
+            { lane: 4, spoolId: 22 },
+            { lane: 1, spoolId: null },
+        ])
+    })
+    it('clears a lane and does nothing for no change', () => {
+        expect(planLaneAssignment(map, 1, null)).toEqual([{ lane: 1, spoolId: null }])
+        expect(planLaneAssignment(map, 1, 22)).toEqual([])
+    })
+})
+
+describe('planLaneSwap', () => {
+    it('swaps two lanes', () => {
+        expect(planLaneSwap({ 0: 21, 4: null }, 0, 4)).toEqual([
+            { lane: 0, spoolId: null },
+            { lane: 4, spoolId: 21 },
+        ])
+        expect(planLaneSwap({ 0: 21 }, 0, 0)).toEqual([])
+    })
+})
+
+describe('laneChangeGcode', () => {
+    it('writes save_variables and follows the loaded lane', () => {
+        expect(
+            laneChangeGcode(
+                [
+                    { lane: 0, spoolId: 25 },
+                    { lane: 5, spoolId: 21 },
+                ],
+                5
+            )
+        ).toEqual([
+            'SAVE_VARIABLE VARIABLE=tr_lane0_spool_id VALUE=25',
+            'SAVE_VARIABLE VARIABLE=tr_lane5_spool_id VALUE=21',
+            'SET_ACTIVE_SPOOL ID=21',
+        ])
+    })
+    it('clears the active spool when the loaded lane is emptied', () => {
+        expect(laneChangeGcode([{ lane: 2, spoolId: null }], 2)).toEqual([
+            'SAVE_VARIABLE VARIABLE=tr_lane2_spool_id VALUE=0',
+            'CLEAR_ACTIVE_SPOOL',
+        ])
+        expect(laneChangeGcode([{ lane: 2, spoolId: null }], null)).toEqual([
+            'SAVE_VARIABLE VARIABLE=tr_lane2_spool_id VALUE=0',
+        ])
     })
 })

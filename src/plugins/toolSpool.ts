@@ -65,3 +65,52 @@ export function formatGrams(grams: number | null | undefined): string | null {
     if (g >= 1000) return `${(g / 1000).toFixed(g >= 10000 ? 0 : 1)}kg`
     return `${Math.round(g)}g`
 }
+
+/** One lane's new spool (null = empty). */
+export interface LaneChange {
+    lane: number
+    spoolId: number | null
+}
+
+/**
+ * Put `spoolId` (or nothing) into `lane`. A spool can only sit in one lane, so if it is already in
+ * another lane the two lanes swap: that lane gets this lane's old spool.
+ */
+export function planLaneAssignment(
+    current: Record<number, number | null>,
+    lane: number,
+    spoolId: number | null
+): LaneChange[] {
+    const old = current[lane] ?? null
+    if (old === spoolId) return []
+    const changes: LaneChange[] = [{ lane, spoolId }]
+    if (spoolId !== null) {
+        const other = Object.keys(current)
+            .map(Number)
+            .find((l) => l !== lane && current[l] === spoolId)
+        if (other !== undefined) changes.push({ lane: other, spoolId: old })
+    }
+    return changes
+}
+
+/** Swap the spools of two lanes. */
+export function planLaneSwap(current: Record<number, number | null>, a: number, b: number): LaneChange[] {
+    const sa = current[a] ?? null
+    const sb = current[b] ?? null
+    if (a === b || sa === sb) return []
+    return [
+        { lane: a, spoolId: sb },
+        { lane: b, spoolId: sa },
+    ]
+}
+
+/**
+ * G-code for lane changes: SAVE_VARIABLE per lane (0 = empty, which the Klipper macros read as
+ * "no spool"), and point Spoolman's active spool at the new spool if the loaded lane changed.
+ */
+export function laneChangeGcode(changes: LaneChange[], activeLane: number | null): string[] {
+    const lines = changes.map((c) => `SAVE_VARIABLE VARIABLE=tr_lane${c.lane}_spool_id VALUE=${c.spoolId ?? 0}`)
+    const active = changes.find((c) => activeLane !== null && c.lane === activeLane)
+    if (active) lines.push(active.spoolId !== null ? `SET_ACTIVE_SPOOL ID=${active.spoolId}` : 'CLEAR_ACTIVE_SPOOL')
+    return lines
+}
