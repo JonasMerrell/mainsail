@@ -2,7 +2,7 @@
     <panel :icon="mdiAdjust" :title="title" card-class="spoolman-panel" :collapsible="true">
         <template #buttons>
             <spoolman-tools-dropdown v-if="toolsWithSpoolId.length > 0" :tools="toolsWithSpoolId" />
-            <v-btn v-else icon tile :title="changeSpoolTooltip" @click="showChangeSpoolDialog = true">
+            <v-btn v-else-if="!hasTradRack" icon tile :title="changeSpoolTooltip" @click="showChangeSpoolDialog = true">
                 <v-icon>{{ mdiSwapVertical }}</v-icon>
             </v-btn>
             <v-menu :offset-y="true" :close-on-content-click="false" left>
@@ -27,7 +27,8 @@
                 </v-list>
             </v-menu>
         </template>
-        <v-card-text v-if="active_spool === null">
+        <spoolman-panel-trad-rack-lanes v-if="hasTradRack" />
+        <v-card-text v-else-if="active_spool === null">
             <v-row>
                 <v-col class="text-center">
                     <p class="text--disabled">{{ $t('Panels.SpoolmanPanel.NoActiveSpool') }}</p>
@@ -59,9 +60,16 @@ import SpoolmanChangeSpoolDialog from '@/components/dialogs/SpoolmanChangeSpoolD
 import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
 import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
 import SpoolmanPanelActiveSpool from '@/components/panels/Spoolman/SpoolmanPanelActiveSpool.vue'
+import SpoolmanPanelTradRackLanes from '@/components/panels/Spoolman/SpoolmanPanelTradRackLanes.vue'
 
 @Component({
-    components: { ConfirmationDialog, SpoolmanPanelActiveSpool, Panel, SpoolmanChangeSpoolDialog },
+    components: {
+        ConfirmationDialog,
+        SpoolmanPanelActiveSpool,
+        SpoolmanPanelTradRackLanes,
+        Panel,
+        SpoolmanChangeSpoolDialog,
+    },
 })
 export default class SpoolmanPanel extends Mixins(BaseMixin) {
     mdiAdjust = mdiAdjust
@@ -89,6 +97,11 @@ export default class SpoolmanPanel extends Mixins(BaseMixin) {
         if (this.active_spool === null) return this.$t('Panels.SpoolmanPanel.SelectSpool') as string
 
         return this.$t('Panels.SpoolmanPanel.ChangeSpool') as string
+    }
+
+    /** Trad Rack: show every lane's spool instead of only the active one. */
+    get hasTradRack(): boolean {
+        return !!this.$store.state.printer.trad_rack
     }
 
     get active_spool(): ServerSpoolmanStateSpool | null {
