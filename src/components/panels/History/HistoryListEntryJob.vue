@@ -62,6 +62,21 @@
                     <span v-html="item.note.replaceAll('\n', '<br />')" />
                 </v-tooltip>
             </template>
+            <v-tooltip v-if="item.exists && file" top>
+                <template #activator="{ on, attrs }">
+                    <span v-bind="attrs" v-on="on">
+                        <v-btn
+                            icon
+                            x-small
+                            class="mr-1"
+                            :disabled="printerIsPrinting || !klipperReadyForGui"
+                            @click.stop="startPrintDialogBool = true">
+                            <v-icon small>{{ mdiPrinter }}</v-icon>
+                        </v-btn>
+                    </span>
+                </template>
+                <span>{{ printerIsPrinting ? $t('History.ReprintBusy') : $t('History.Reprint') }}</span>
+            </v-tooltip>
             <v-tooltip top>
                 <template #activator="{ on, attrs }">
                     <span v-bind="attrs" v-on="on">
