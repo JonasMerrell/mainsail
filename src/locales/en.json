@@ -434,6 +434,7 @@
         "Reminder": "Reminder",
         "Repeat": "Repeat",
         "Reprint": "Reprint",
+        "ReprintBusy": "Reprint (wait for the current print to finish)",
         "Search": "search",
         "SelectedFilamentUsed": "Selected Filament Used",
         "SelectedJobs": "Selected Jobs",
