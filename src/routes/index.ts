@@ -19,6 +19,7 @@ import {
     mdiTimelapse,
     mdiWrench,
     mdiAlbum,
+    mdiTrayFull,
 } from '@mdi/js'
 
 const routes: AppRoute[] = [
@@ -128,6 +129,18 @@ const routes: AppRoute[] = [
         alwaysShow: true,
         showInNavi: true,
         position: 85,
+    },
+    {
+        // fork: Trad Rack controls and live sensors
+        name: 'tradrack',
+        title: 'Trad Rack',
+        path: '/tradrack',
+        icon: mdiTrayFull,
+        component: () => import('../pages/TradRack.vue'),
+        alwaysShow: false,
+        showInNavi: true,
+        klipperComponent: 'trad_rack',
+        position: 35,
     },
     {
         name: 'machine',
