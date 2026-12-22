@@ -6,6 +6,18 @@
         :collapsible="true"
         card-class="temperature-panel">
         <template #buttons>
+            <v-btn
+                v-if="hasHeatsoak"
+                text
+                tile
+                color="primary"
+                class="pa-1"
+                :disabled="printerIsPrinting"
+                :title="$t('Panels.TemperaturePanel.Heatsoak')"
+                @click="doSend('HEATSOAK')">
+                <v-icon small>{{ mdiHeatWave }}</v-icon>
+                <span class="d-none ml-1 d-md-inline">{{ $t('Panels.TemperaturePanel.Heatsoak') }}</span>
+            </v-btn>
             <temperature-panel-presets />
             <temperature-panel-settings />
         </template>
@@ -27,7 +39,7 @@ import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import TempChart from '@/components/charts/TempChart.vue'
 import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiThermometerLines } from '@mdi/js'
+import { mdiCloseThick, mdiHeatWave, mdiThermometerLines } from '@mdi/js'
 import TemperaturePanelPresets from '@/components/panels/Temperature/TemperaturePanelPresets.vue'
 
 @Component({
@@ -35,10 +47,16 @@ import TemperaturePanelPresets from '@/components/panels/Temperature/Temperature
 })
 export default class TemperaturePanel extends Mixins(BaseMixin, ControlMixin) {
     mdiCloseThick = mdiCloseThick
+    mdiHeatWave = mdiHeatWave
     mdiThermometerLines = mdiThermometerLines
 
     convertName = convertName
     capitalize = capitalize
+
+    /** fork: shown when the printer has a HEATSOAK macro */
+    get hasHeatsoak(): boolean {
+        return this.$store.getters['printer/getMacro']('HEATSOAK') !== undefined
+    }
 
     get boolTempchart(): boolean {
         return this.$store.state.gui.view.tempchart.boolTempchart ?? false
